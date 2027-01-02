@@ -48,18 +48,27 @@ def get_seats(event_id):
 
 @app.route("/seats/<int:seat_id>/book", methods=["POST"])
 def book_seat(seat_id):
+    data = request.get_json(silent=True)
+    if not data or not data.get("name"):
+        return jsonify({"error": "Name is required"}), 400
+
     db = get_db()
     cursor = db.cursor()
     cursor.execute(
         "UPDATE seats SET is_booked = TRUE WHERE id = %s AND is_booked = FALSE",
         (seat_id,)
     )
+    if cursor.rowcount == 0:
+        db.close()
+        return jsonify({"error": "Seat not available"}), 409
+
+    cursor.execute(
+        "INSERT INTO bookings (seat_id, customer_name) VALUES (%s, %s)",
+        (seat_id, data["name"])
+    )
     db.commit()
-    booked = cursor.rowcount
     db.close()
-    if booked == 1:
-        return jsonify({"message": "Seat booked"})
-    return jsonify({"error": "Seat not available"}), 409
+    return jsonify({"message": "Seat booked"})
 
 if __name__ == "__main__":
     app.run(debug=True)

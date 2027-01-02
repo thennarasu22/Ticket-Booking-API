@@ -6,7 +6,12 @@ URL = "http://127.0.0.1:5000/seats/2/book"
 results = []
 
 def book():
-    request = urllib.request.Request(URL, method="POST")
+    request = urllib.request.Request(
+        URL,
+        data=b'{"name": "Test User"}',
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
     try:
         with urllib.request.urlopen(request) as response:
             results.append(response.status)

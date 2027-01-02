@@ -15,6 +15,14 @@ CREATE TABLE seats (
     FOREIGN KEY (event_id) REFERENCES events(id)
 );
 
+CREATE TABLE bookings (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    seat_id INT NOT NULL UNIQUE,
+    customer_name VARCHAR(100) NOT NULL,
+    booked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (seat_id) REFERENCES seats(id)
+);
+
 INSERT INTO events (name)
 VALUES ('Music Concert'), ('Arasu Tech Fest');
 
