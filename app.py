@@ -88,14 +88,22 @@ def get_event(event_id):
 
 @app.route("/events", methods=["POST"])
 def add_event():
-    data = request.get_json()
+    if get_user_id() is None:
+        return jsonify({"error": "Login required"}), 401
+
+    data = request.get_json(silent=True)
+    name = data.get("name") if isinstance(data, dict) else None
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 100:
+        return jsonify({"error": "Name is required (max 100 characters)"}), 400
+    name = name.strip()
+
     db = get_db()
     cursor = db.cursor()
-    cursor.execute("INSERT INTO events (name) VALUES (%s)", (data["name"],))
+    cursor.execute("INSERT INTO events (name) VALUES (%s)", (name,))
     db.commit()
     new_id = cursor.lastrowid
     db.close()
-    return jsonify({"id": new_id, "name": data["name"]}), 201
+    return jsonify({"id": new_id, "name": name}), 201
 
 @app.route("/events/<int:event_id>/seats")
 def get_seats(event_id):
