@@ -1,26 +1,27 @@
 # Ticket Booking API
 
-REST API built with Flask and MySQL that prevents double booking of seats.
+REST API built with Flask and MySQL with JWT login that prevents double booking of seats.
 
 ## Features
+- User registration and login (hashed passwords, JWT)
 - List, view and add events
 - View seats of an event
-- Book a seat (a booked seat cannot be booked again)
+- Book a seat (login required)
+- Save booking details in one transaction
 - Concurrency test with 50 simultaneous requests
-- Save booking details (customer name and time) in one transaction
 
 ## Endpoints
 | Method | URL | Purpose |
 |---|---|---|
+| POST | /register | Create a user |
+| POST | /login | Get a token |
 | GET | /events | List events |
 | GET | /events/<id> | View one event |
 | POST | /events | Add an event |
 | GET | /events/<id>/seats | List seats |
-| POST | /seats/<id>/book | Book a seat (body: {"name": "Arasu"}) |
+| POST | /seats/<id>/book | Book a seat (token required, body: {"name": "Arasu"}) |
 
 ## How double booking is prevented
-The seat is updated only if it is still free:
-
 `UPDATE seats SET is_booked = TRUE WHERE id = %s AND is_booked = FALSE`
 
 MySQL locks the row during the update, so only one request succeeds. Others get `409`.
@@ -41,9 +42,14 @@ py -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 $env:DB_PASSWORD="your_password"
+$env:SECRET_KEY="a-long-random-secret-of-at-least-32-characters"
 python app.py
 ```
-4. In a second terminal, run `python test_booking.py`.
+4. In a second terminal, register the test user and run the test:
+```
+Invoke-RestMethod -Uri http://127.0.0.1:5000/register -Method Post -ContentType "application/json" -Body '{"username": "arasu", "password": "test1234"}'
+python test_booking.py
+```
 
 ## Author
 Thennarasu R
