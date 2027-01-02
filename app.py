@@ -129,5 +129,26 @@ def book_seat(seat_id):
     db.close()
     return jsonify({"message": "Seat booked"})
 
+@app.route("/seats/<int:seat_id>/book", methods=["DELETE"])
+def cancel_booking(seat_id):
+    user_id = get_user_id()
+    if user_id is None:
+        return jsonify({"error": "Login required"}), 401
+
+    db = get_db()
+    cursor = db.cursor()
+    cursor.execute(
+        "DELETE FROM bookings WHERE seat_id = %s AND user_id = %s",
+        (seat_id, user_id)
+    )
+    if cursor.rowcount == 0:
+        db.close()
+        return jsonify({"error": "Booking not found"}), 404
+
+    cursor.execute("UPDATE seats SET is_booked = FALSE WHERE id = %s", (seat_id,))
+    db.commit()
+    db.close()
+    return jsonify({"message": "Booking cancelled"})
+
 if __name__ == "__main__":
     app.run(debug=True)
