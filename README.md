@@ -9,6 +9,7 @@ REST API built with Flask and MySQL with JWT login that prevents double booking 
 - Book a seat (login required)
 - Save booking details in one transaction
 - Concurrency test with 50 simultaneous requests
+- Cancel your own booking
 
 ## Endpoints
 | Method | URL | Purpose |
@@ -20,6 +21,7 @@ REST API built with Flask and MySQL with JWT login that prevents double booking 
 | POST | /events | Add an event |
 | GET | /events/<id>/seats | List seats |
 | POST | /seats/<id>/book | Book a seat (token required, body: {"name": "Arasu"}) |
+| DELETE | /seats/<id>/book | Cancel your booking (token required) |
 
 ## How double booking is prevented
 `UPDATE seats SET is_booked = TRUE WHERE id = %s AND is_booked = FALSE`
