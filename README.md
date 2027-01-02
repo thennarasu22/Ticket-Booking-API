@@ -7,6 +7,7 @@ REST API built with Flask and MySQL that prevents double booking of seats.
 - View seats of an event
 - Book a seat (a booked seat cannot be booked again)
 - Concurrency test with 50 simultaneous requests
+- Save booking details (customer name and time) in one transaction
 
 ## Endpoints
 | Method | URL | Purpose |
