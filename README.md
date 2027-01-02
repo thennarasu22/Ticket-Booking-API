@@ -16,7 +16,7 @@ REST API built with Flask and MySQL that prevents double booking of seats.
 | GET | /events/<id> | View one event |
 | POST | /events | Add an event |
 | GET | /events/<id>/seats | List seats |
-| POST | /seats/<id>/book | Book a seat |
+| POST | /seats/<id>/book | Book a seat (body: {"name": "Arasu"}) |
 
 ## How double booking is prevented
 The seat is updated only if it is still free:
