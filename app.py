@@ -1,6 +1,10 @@
 import os
+from datetime import datetime, timedelta, timezone
+
+import jwt
 import mysql.connector
 from flask import Flask, jsonify, request
+from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
 
@@ -19,6 +23,57 @@ def run_select(query, values=()):
     rows = cursor.fetchall()
     db.close()
     return rows
+
+def get_user_id():
+    header = request.headers.get("Authorization", "")
+    if not header.startswith("Bearer "):
+        return None
+    try:
+        payload = jwt.decode(header[7:], os.environ["SECRET_KEY"], algorithms=["HS256"])
+    except jwt.InvalidTokenError:
+        return None
+    return int(payload["sub"])
+
+@app.route("/register", methods=["POST"])
+def register():
+    data = request.get_json(silent=True)
+    if not data or not data.get("username") or not data.get("password"):
+        return jsonify({"error": "Username and password are required"}), 400
+
+    password_hash = generate_password_hash(data["password"])
+    db = get_db()
+    cursor = db.cursor()
+    try:
+        cursor.execute(
+            "INSERT INTO users (username, password_hash) VALUES (%s, %s)",
+            (data["username"], password_hash)
+        )
+        db.commit()
+    except mysql.connector.IntegrityError:
+        return jsonify({"error": "Username already taken"}), 409
+    finally:
+        db.close()
+    return jsonify({"message": "User registered"}), 201
+
+@app.route("/login", methods=["POST"])
+def login():
+    data = request.get_json(silent=True)
+    if not data or not data.get("username") or not data.get("password"):
+        return jsonify({"error": "Username and password are required"}), 400
+
+    rows = run_select("SELECT * FROM users WHERE username = %s", (data["username"],))
+    if not rows or not check_password_hash(rows[0]["password_hash"], data["password"]):
+        return jsonify({"error": "Invalid username or password"}), 401
+
+    token = jwt.encode(
+        {
+            "sub": str(rows[0]["id"]),
+            "exp": datetime.now(timezone.utc) + timedelta(hours=1)
+        },
+        os.environ["SECRET_KEY"],
+        algorithm="HS256"
+    )
+    return jsonify({"token": token})
 
 @app.route("/events")
 def get_events():
@@ -48,6 +103,10 @@ def get_seats(event_id):
 
 @app.route("/seats/<int:seat_id>/book", methods=["POST"])
 def book_seat(seat_id):
+    user_id = get_user_id()
+    if user_id is None:
+        return jsonify({"error": "Login required"}), 401
+
     data = request.get_json(silent=True)
     if not data or not data.get("name"):
         return jsonify({"error": "Name is required"}), 400
@@ -63,8 +122,8 @@ def book_seat(seat_id):
         return jsonify({"error": "Seat not available"}), 409
 
     cursor.execute(
-        "INSERT INTO bookings (seat_id, customer_name) VALUES (%s, %s)",
-        (seat_id, data["name"])
+        "INSERT INTO bookings (seat_id, customer_name, user_id) VALUES (%s, %s, %s)",
+        (seat_id, data["name"], user_id)
     )
     db.commit()
     db.close()

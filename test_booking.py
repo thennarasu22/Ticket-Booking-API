@@ -1,19 +1,26 @@
+import json
 import threading
 import urllib.request
 import urllib.error
 
-URL = "http://127.0.0.1:5000/seats/2/book"
+BASE = "http://127.0.0.1:5000"
 results = []
 
-def book():
+def post(path, body, token=None):
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = "Bearer " + token
     request = urllib.request.Request(
-        URL,
-        data=b'{"name": "Test User"}',
-        headers={"Content-Type": "application/json"},
-        method="POST"
+        BASE + path, data=json.dumps(body).encode(), headers=headers, method="POST"
     )
+    return urllib.request.urlopen(request)
+
+login = post("/login", {"username": "arasu", "password": "test1234"})
+token = json.load(login)["token"]
+
+def book():
     try:
-        with urllib.request.urlopen(request) as response:
+        with post("/seats/2/book", {"name": "Test User"}, token) as response:
             results.append(response.status)
     except urllib.error.HTTPError as error:
         results.append(error.code)
